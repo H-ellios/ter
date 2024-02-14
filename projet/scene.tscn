@@ -1,0 +1,15 @@
+[gd_scene load_steps=4 format=3 uid="uid://b5v1e12ce5jmm"]
+
+[ext_resource type="Shader" path="res://tilingnblending.gdshader" id="1_xkivw"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fupxe"]
+render_priority = 0
+shader = ExtResource("1_xkivw")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_8jpie"]
+
+[node name="Node3D" type="Node3D"]
+
+[node name="TilingAndBlending" type="TilingAndBlending" parent="."]
+material_override = SubResource("ShaderMaterial_fupxe")
+mesh = SubResource("PlaneMesh_8jpie")
