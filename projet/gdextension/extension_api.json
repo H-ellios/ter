@@ -2,10 +2,10 @@
 	"header": {
 		"version_major": 4,
 		"version_minor": 2,
-		"version_patch": 0,
+		"version_patch": 1,
 		"version_status": "stable",
 		"version_build": "official",
-		"version_full_name": "Godot Engine v4.2.stable.official"
+		"version_full_name": "Godot Engine v4.2.1.stable.official"
 	},
 	"builtin_class_sizes": [
 		{
@@ -136404,6 +136404,17 @@
 			"api_type": "core",
 			"methods": [
 				{
+					"name": "get_rid",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2944877500,
+					"return_value": {
+						"type": "RID"
+					}
+				},
+				{
 					"name": "set_enabled",
 					"is_const": false,
 					"is_vararg": false,
@@ -136724,6 +136735,17 @@
 			"inherits": "Node3D",
 			"api_type": "core",
 			"methods": [
+				{
+					"name": "get_rid",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2944877500,
+					"return_value": {
+						"type": "RID"
+					}
+				},
 				{
 					"name": "set_enabled",
 					"is_const": false,
@@ -140322,6 +140344,17 @@
 			"api_type": "core",
 			"methods": [
 				{
+					"name": "get_rid",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2944877500,
+					"return_value": {
+						"type": "RID"
+					}
+				},
+				{
 					"name": "set_navigation_polygon",
 					"is_const": false,
 					"is_vararg": false,
@@ -140721,6 +140754,17 @@
 			"inherits": "Node3D",
 			"api_type": "core",
 			"methods": [
+				{
+					"name": "get_rid",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 2944877500,
+					"return_value": {
+						"type": "RID"
+					}
+				},
 				{
 					"name": "set_navigation_mesh",
 					"is_const": false,
@@ -256820,6 +256864,13 @@
 					]
 				}
 			]
+		},
+		{
+			"name": "TilingAndBlending",
+			"is_refcounted": false,
+			"is_instantiable": true,
+			"inherits": "MeshInstance3D",
+			"api_type": "extension"
 		},
 		{
 			"name": "Time",
