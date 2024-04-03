@@ -3,7 +3,7 @@
 
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
-#include <godot_cpp/classes/texture2d.hpp>
+#include <godot_cpp/classes/compressed_texture2d.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/image.hpp>
 
@@ -14,20 +14,20 @@ class TilingAndBlending : public MeshInstance3D {
 protected:
 	static void _bind_methods();
     Ref<ShaderMaterial> material_value;
-    Ref<Texture2D> tex_value;
+    Ref<CompressedTexture2D> texture_value;
 
 public:
 
     void _ready() override;
     void _process(double delta) override;
 
-    Ref<Texture2D> autocovariance();
+    Ref<CompressedTexture2D> autocovariance();
 
     Ref<ShaderMaterial> get_material();
     void set_material(Ref<ShaderMaterial> mat);
 
-    Ref<Texture2D> get_texture();
-    void set_texture(String s);
+    Ref<CompressedTexture2D> get_texture();
+    void set_texture(Ref<CompressedTexture2D> tex);
 };
 
 #endif

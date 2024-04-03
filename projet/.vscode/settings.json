@@ -1,0 +1,12 @@
+{
+    "cmake.sourceDirectory": "/home/roger/Documents/TER/ter-roger-romain/projet/gdextension/godot-cpp",
+    "clangd.checkUpdates": true,
+    "C_Cpp.intelliSenseEngine": "disabled",
+        
+    "clangd.path": "/home/roger/.config/Code/User/globalStorage/llvm-vs-code-extensions.vscode-clangd/install/17.0.3/clangd_17.0.3/bin/clangd",
+    "clangd.arguments": ["-log=verbose", 
+                         "-pretty", 
+                         "--background-index", 
+                         //"--query-driver=/bin/arm-buildroot-linux-gnueabihf-g++", //for cross compile usage
+                         "--compile-commands-dir=/path/to/your/compile_commands_dir/"]
+}

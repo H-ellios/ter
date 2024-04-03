@@ -1,5 +1,7 @@
 shader_type spatial;
 
+uniform sampler2D ma_texture;
+
 void vertex() {
 	// Called for every vertex the material is visible on.
 }
