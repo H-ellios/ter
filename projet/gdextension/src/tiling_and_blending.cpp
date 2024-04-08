@@ -3,27 +3,39 @@
 void TilingAndBlending::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_material"),&TilingAndBlending::get_material);
     ClassDB::bind_method(D_METHOD("set_material", "material"),&TilingAndBlending::set_material);
-    ADD_PROPERTY(PropertyInfo(Variant::OBJECT , "material_value" , PROPERTY_HINT_RESOURCE_TYPE , "Material") , "set_material" , "get_material");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT , "material_value" , PROPERTY_HINT_RESOURCE_TYPE , "ShaderMaterial") , "set_material" , "get_material");
 
     ClassDB::bind_method(D_METHOD("get_texture"),&TilingAndBlending::get_texture);
     ClassDB::bind_method(D_METHOD("set_texture", "tex"),&TilingAndBlending::set_texture);
-    ADD_PROPERTY(PropertyInfo(Variant::OBJECT , "texture_value" , PROPERTY_HINT_RESOURCE_TYPE , "CompressedTexture2D") , "set_texture" , "get_texture");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT , "texture_value" , PROPERTY_HINT_RESOURCE_TYPE , "Texture2D") , "set_texture" , "get_texture");
 }
 
 void TilingAndBlending::_ready() {
     ResourceLoader loader;
     texture_value = loader.load("res://texture.png");
+    material_value = TilingAndBlending::get_material_override();
     material_value.ptr()->set_shader_parameter("ma_texture" , texture_value.ptr());
     Ref<Texture2D> autocov = TilingAndBlending::autocovariance();
+    material_value.ptr()->set_shader_parameter("autocov",autocov.ptr());
 
 }
 
 void TilingAndBlending::_process(double delta) {
 }
 
-Ref<CompressedTexture2D> TilingAndBlending::autocovariance(){
+Ref<Texture2D> TilingAndBlending::autocovariance(){
 
-    Ref<CompressedTexture2D> autocov = texture_value;
+    Ref<Image> im = texture_value.ptr()->get_image();
+    if (im.ptr()->is_compressed())
+    {
+        im.ptr()->decompress();
+    }
+
+    Ref<Image> im_autocov = texture_value.ptr()->get_image();
+    if (im_autocov.ptr()->is_compressed())
+    {
+        im_autocov.ptr()->decompress();
+    }
 
     Vector2 size = texture_value.ptr()->get_size();
     Color mean;
@@ -32,13 +44,17 @@ Ref<CompressedTexture2D> TilingAndBlending::autocovariance(){
     {
         for (int j = 0; j < size[1]; j++)
         {
-            mean += texture_value.ptr()->get_image().ptr()->get_pixel(i,j);
+            mean += im.ptr()->get_pixel(i,j) * 255;
+            mean.a = mean.a > 255 ? 255 : mean.a;
+            mean.r = mean.r > 255 ? 255 : mean.r;
+            mean.g = mean.g > 255 ? 255 : mean.g;
+            mean.b = mean.b > 255 ? 255 : mean.b;
         }
     }
 
     float div = size[0]*size[1];
 
-    mean = mean/(size[0]*size[1]);
+    mean = mean/div;
 
     Color pixel;
     Color current_pixel;
@@ -52,20 +68,25 @@ Ref<CompressedTexture2D> TilingAndBlending::autocovariance(){
             pixel.g = 0;
             pixel.b = 0;
 
-            current_pixel = texture_value.ptr()->get_image().ptr()->get_pixel(i,j);
+            current_pixel = im.ptr()->get_pixel(i,j);
 
-            for (int k = 0; k < size[0]; i++) // Début de la deuxième boucle pour la phase
-            {
-                for (int l = 0; l < size[1]; j++)
-                {
-                    pixel += (current_pixel - mean) * (texture_value.ptr()->get_image().ptr()->get_pixel(k,l) - mean);
-                }
+            // for (int k = 0; k < size[0]; i++) // Début de la deuxième boucle pour la phase
+            // {
+                // for (int l = 0; l < size[1]; j++)
+                // {
+                //     pixel += (current_pixel - mean) * (im.ptr()->get_pixel(k,l) - mean);
+                // }
                 
-            }
-            autocov.ptr()->get_image().ptr()->set_pixel(i,j,pixel/(size[0]*size[1])); // division de la couleur par le nombre total d'éléments
+            // }
+            pixel.a = pixel.a > 255 ? 255 : pixel.a;
+            pixel.r = pixel.r > 255 ? 255 : pixel.r;
+            pixel.g = pixel.g > 255 ? 255 : pixel.g;
+            pixel.b = pixel.b > 255 ? 255 : pixel.b;
+            im_autocov.ptr()->set_pixel(i,j,pixel/(div)); // division de la couleur par le nombre total d'éléments
         }
         
     }
+    Ref<Texture2D> autocov = ImageTexture::create_from_image(im_autocov);
     return autocov;
 }
 

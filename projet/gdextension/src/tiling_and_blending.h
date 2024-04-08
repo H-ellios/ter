@@ -6,6 +6,7 @@
 #include <godot_cpp/classes/compressed_texture2d.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/image_texture.hpp>
 
 using namespace godot;
 
@@ -21,7 +22,7 @@ public:
     void _ready() override;
     void _process(double delta) override;
 
-    Ref<CompressedTexture2D> autocovariance();
+    Ref<Texture2D> autocovariance();
 
     Ref<ShaderMaterial> get_material();
     void set_material(Ref<ShaderMaterial> mat);
