@@ -40,11 +40,11 @@ Ref<Texture2D> TilingAndBlending::autocovariance(){
     Vector2 size = texture_value.ptr()->get_size();
     Color mean;
 
-    for (int i = 0; i < size[0]; i++)
+    for (int x = 0; x < size[0]; x++)
     {
-        for (int j = 0; j < size[1]; j++)
+        for (int y = 0; y < size[1]; y++)
         {
-            mean += im.ptr()->get_pixel(i,j) * 255;
+            mean += im.ptr()->get_pixel(x,y) * 255;
             mean.a = mean.a > 255 ? 255 : mean.a;
             mean.r = mean.r > 255 ? 255 : mean.r;
             mean.g = mean.g > 255 ? 255 : mean.g;
@@ -68,22 +68,24 @@ Ref<Texture2D> TilingAndBlending::autocovariance(){
             pixel.g = 0;
             pixel.b = 0;
 
-            current_pixel = im.ptr()->get_pixel(i,j);
+            current_pixel = im.ptr()->get_pixel(i,j) * 255;
 
-            // for (int k = 0; k < size[0]; i++) // Début de la deuxième boucle pour la phase
-            // {
-                // for (int l = 0; l < size[1]; j++)
-                // {
-                //     pixel += (current_pixel - mean) * (im.ptr()->get_pixel(k,l) - mean);
-                // }
+            for (int k = 0; k < size[0]; k++) // Début de la deuxième boucle pour la phase
+            {
                 
-            // }
-            pixel.a = pixel.a > 255 ? 255 : pixel.a;
-            pixel.r = pixel.r > 255 ? 255 : pixel.r;
-            pixel.g = pixel.g > 255 ? 255 : pixel.g;
-            pixel.b = pixel.b > 255 ? 255 : pixel.b;
-            im_autocov.ptr()->set_pixel(i,j,pixel/(div)); // division de la couleur par le nombre total d'éléments
+                for (int l = 0; l < size[1]; l++)
+                {
+                    pixel += (current_pixel - mean) * (im.ptr()->get_pixel(k,l) * 255 - mean);
+                }
+                
+            }
+            pixel.a = (pixel.a / div) > 255 ? 255 : pixel.a / div;
+            pixel.r = (pixel.r / div) > 255 ? 255 : pixel.r / div;
+            pixel.g = (pixel.g / div) > 255 ? 255 : pixel.g / div;
+            pixel.b = (pixel.b / div) > 255 ? 255 : pixel.b / div;
+            im_autocov.ptr()->set_pixel(i,j,pixel); // division de la couleur par le nombre total d'éléments
         }
+        std::cout << "i value : " << i << std::endl;
         
     }
     Ref<Texture2D> autocov = ImageTexture::create_from_image(im_autocov);

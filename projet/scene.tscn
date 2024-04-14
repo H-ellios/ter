@@ -6,12 +6,14 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fupxe"]
 render_priority = 0
 shader = ExtResource("1_xkivw")
+shader_parameter/ma_texture = ExtResource("1_gy7f0")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_8jpie"]
 
 [node name="Node3D" type="Node3D"]
 
 [node name="TilingAndBlending" type="TilingAndBlending" parent="."]
+material_value = SubResource("ShaderMaterial_fupxe")
 texture_value = ExtResource("1_gy7f0")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0509804, 0, 0.14837)
 material_override = SubResource("ShaderMaterial_fupxe")
