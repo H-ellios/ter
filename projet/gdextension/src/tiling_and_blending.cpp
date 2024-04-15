@@ -12,12 +12,31 @@ void TilingAndBlending::_bind_methods() {
 
 void TilingAndBlending::_ready() {
     ResourceLoader loader;
-    texture_value = loader.load("res://texture.png");
+    texture_value = loader.load("res://textures/Bricks/Brick 6 - 128x128.png");
     material_value = TilingAndBlending::get_material_override();
     material_value.ptr()->set_shader_parameter("ma_texture" , texture_value.ptr());
     Ref<Texture2D> autocov = TilingAndBlending::autocovariance();
-    material_value.ptr()->set_shader_parameter("autocov",autocov.ptr());
 
+    Ref<Image> im_autocov = autocov.ptr()->get_image();
+    if (im_autocov.ptr()->is_compressed())
+    {
+        im_autocov.ptr()->decompress();
+    }
+
+    Vector2 size = autocov.ptr()->get_size();
+    std::cout << "size x : " << size[0] << std::endl;
+    // for (int x = 0; x < size[0]; x++)
+    // {
+    //     for (int y = 0; y < size[1]; y++)
+    //     {
+    //         Color pixel = im_autocov.ptr()->get_pixel(x,y);
+    //         std::cout << "pixel couleur r : " << pixel.r << std::endl;
+    //         std::cout << "pixel couleur g : " << pixel.g << std::endl;
+    //         std::cout << "pixel couleur b : " << pixel.b << std::endl;
+    //     }
+    // }
+
+    material_value.ptr()->set_shader_parameter("autocov",autocov.ptr());
 }
 
 void TilingAndBlending::_process(double delta) {
@@ -45,16 +64,23 @@ Ref<Texture2D> TilingAndBlending::autocovariance(){
         for (int y = 0; y < size[1]; y++)
         {
             mean += im.ptr()->get_pixel(x,y) * 255;
-            mean.a = mean.a > 255 ? 255 : mean.a;
-            mean.r = mean.r > 255 ? 255 : mean.r;
-            mean.g = mean.g > 255 ? 255 : mean.g;
-            mean.b = mean.b > 255 ? 255 : mean.b;
         }
     }
 
     float div = size[0]*size[1];
 
+
+
     mean = mean/div;
+    mean.a = mean.a > 255 ? 255 : mean.a;
+    mean.r = mean.r > 255 ? 255 : mean.r;
+    mean.g = mean.g > 255 ? 255 : mean.g;
+    mean.b = mean.b > 255 ? 255 : mean.b;
+    std::cout << "Color moyenne r : " << mean.r << std::endl;
+    std::cout << "Color moyenne g : " << mean.g << std::endl;
+    std::cout << "Color moyenne b : " << mean.b << std::endl;
+
+
 
     Color pixel;
     Color current_pixel;
@@ -79,16 +105,38 @@ Ref<Texture2D> TilingAndBlending::autocovariance(){
                 }
                 
             }
-            pixel.a = (pixel.a / div) > 255 ? 255 : pixel.a / div;
-            pixel.r = (pixel.r / div) > 255 ? 255 : pixel.r / div;
-            pixel.g = (pixel.g / div) > 255 ? 255 : pixel.g / div;
-            pixel.b = (pixel.b / div) > 255 ? 255 : pixel.b / div;
+            pixel = pixel/div;
+            pixel.a = pixel.a > 255 ? 255 : pixel.a < 0 ? 0 : pixel.a;
+            pixel.r = pixel.r > 255 ? 255 : pixel.r < 0 ? 0 : pixel.r;
+            pixel.g = pixel.g > 255 ? 255 : pixel.g < 0 ? 0 : pixel.g;
+            pixel.b = pixel.b > 255 ? 255 : pixel.b < 0 ? 0 : pixel.b;
+
+            pixel = pixel/255.f;
+            //std::cout << "pixel couleur r : " << pixel.r << std::endl;
             im_autocov.ptr()->set_pixel(i,j,pixel); // division de la couleur par le nombre total d'éléments
         }
-        std::cout << "i value : " << i << std::endl;
         
     }
     Ref<Texture2D> autocov = ImageTexture::create_from_image(im_autocov);
+
+    // // Verification des couleurs de l'autocovariance
+    // im_autocov = autocov.ptr()->get_image();
+    // if (im_autocov.ptr()->is_compressed())
+    // {
+    //     im_autocov.ptr()->decompress();
+    // }
+
+
+    // for (int x = 0; x < size[0]; x++)
+    // {
+    //     for (int y = 0; y < size[1]; y++)
+    //     {
+    //         Color pixel = im_autocov.ptr()->get_pixel(x,y);
+    //         std::cout << "pixel couleur r : " << pixel.r << std::endl;
+    //         std::cout << "pixel couleur g : " << pixel.g << std::endl;
+    //         std::cout << "pixel couleur b : " << pixel.b << std::endl;
+    //     }
+    // }
     return autocov;
 }
 
