@@ -24,6 +24,10 @@ public:
 
     Ref<Texture2D> autocovariance();
 
+    Ref<Texture2D> calcul_ACF(Ref<Texture2D> autocov);
+
+    Ref<Texture2D> calcul_CDF(Ref<Texture2D> acf);
+
     Ref<ShaderMaterial> get_material();
     void set_material(Ref<ShaderMaterial> mat);
 
