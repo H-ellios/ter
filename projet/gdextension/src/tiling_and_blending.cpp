@@ -59,28 +59,22 @@ Ref<Texture2D> TilingAndBlending::autocovariance(){
     Vector2 size = texture_value.ptr()->get_size();
     Color mean;
 
+    float div = size[0]*size[1];
+
     for (int x = 0; x < size[0]; x++)
     {
         for (int y = 0; y < size[1]; y++)
         {
-            mean += im.ptr()->get_pixel(x,y) * 255;
+            mean += im.ptr()->get_pixel(x,y) / div;
         }
     }
-
-    float div = size[0]*size[1];
-
-
-
-    mean = mean/div;
-    mean.a = mean.a > 255 ? 255 : mean.a;
-    mean.r = mean.r > 255 ? 255 : mean.r;
-    mean.g = mean.g > 255 ? 255 : mean.g;
-    mean.b = mean.b > 255 ? 255 : mean.b;
+    mean.a = mean.a > 1 ? 1 : mean.a;
+    mean.r = mean.r > 1 ? 1 : mean.r;
+    mean.g = mean.g > 1 ? 1 : mean.g;
+    mean.b = mean.b > 1 ? 1 : mean.b;
     std::cout << "Color moyenne r : " << mean.r << std::endl;
     std::cout << "Color moyenne g : " << mean.g << std::endl;
     std::cout << "Color moyenne b : " << mean.b << std::endl;
-
-
 
     Color pixel;
     Color current_pixel;
@@ -94,49 +88,48 @@ Ref<Texture2D> TilingAndBlending::autocovariance(){
             pixel.g = 0;
             pixel.b = 0;
 
-            current_pixel = im.ptr()->get_pixel(i,j) * 255;
+            current_pixel = im.ptr()->get_pixel(i,j);
 
             for (int k = 0; k < size[0]; k++) // Début de la deuxième boucle pour la phase
             {
                 
                 for (int l = 0; l < size[1]; l++)
                 {
-                    pixel += (current_pixel - mean) * (im.ptr()->get_pixel(k,l) * 255 - mean);
+                    pixel += ((current_pixel - mean) * (im.ptr()->get_pixel(k,l) - mean)) / div;
                 }
                 
             }
-            pixel = pixel/div;
-            pixel.a = pixel.a > 255 ? 255 : pixel.a < 0 ? 0 : pixel.a;
-            pixel.r = pixel.r > 255 ? 255 : pixel.r < 0 ? 0 : pixel.r;
-            pixel.g = pixel.g > 255 ? 255 : pixel.g < 0 ? 0 : pixel.g;
-            pixel.b = pixel.b > 255 ? 255 : pixel.b < 0 ? 0 : pixel.b;
-
-            pixel = pixel/255.f;
+            pixel.a = 1.f;
+            pixel.r = pixel.r > 1 ? 1 : pixel.r < 0 ? 0 : pixel.r;
+            pixel.g = pixel.g > 1 ? 1 : pixel.g < 0 ? 0 : pixel.g;
+            pixel.b = pixel.b > 1 ? 1 : pixel.b < 0 ? 0 : pixel.b;
             //std::cout << "pixel couleur r : " << pixel.r << std::endl;
-            im_autocov.ptr()->set_pixel(i,j,pixel); // division de la couleur par le nombre total d'éléments
+            // Prendre la luminance et faire la normalisation de l'ACF 
+            // A partir de ça faire un deuxième sampler2D contenant la cdf pour chaque pdf 
+            im_autocov.ptr()->set_pixel(i,j,pixel); 
         }
         
     }
     Ref<Texture2D> autocov = ImageTexture::create_from_image(im_autocov);
 
-    // // Verification des couleurs de l'autocovariance
-    // im_autocov = autocov.ptr()->get_image();
-    // if (im_autocov.ptr()->is_compressed())
-    // {
-    //     im_autocov.ptr()->decompress();
-    // }
+    // Verification des couleurs de l'autocovariance
+    im_autocov = autocov.ptr()->get_image();
+    if (im_autocov.ptr()->is_compressed())
+    {
+        im_autocov.ptr()->decompress();
+    }
 
 
-    // for (int x = 0; x < size[0]; x++)
-    // {
-    //     for (int y = 0; y < size[1]; y++)
-    //     {
-    //         Color pixel = im_autocov.ptr()->get_pixel(x,y);
-    //         std::cout << "pixel couleur r : " << pixel.r << std::endl;
-    //         std::cout << "pixel couleur g : " << pixel.g << std::endl;
-    //         std::cout << "pixel couleur b : " << pixel.b << std::endl;
-    //     }
-    // }
+    for (int x = 0; x < size[0]; x++)
+    {
+        for (int y = 0; y < size[1]; y++)
+        {
+            Color pixel = im_autocov.ptr()->get_pixel(x,y);
+            std::cout << "pixel couleur r : " << pixel.r << std::endl;
+            std::cout << "pixel couleur g : " << pixel.g << std::endl;
+            std::cout << "pixel couleur b : " << pixel.b << std::endl;
+        }
+    }
     return autocov;
 }
 
