@@ -22,10 +22,13 @@ public:
     void _ready() override;
     void _process(double delta) override;
 
-    Ref<Texture2D> autocovariance();
+    // Fonction qui calcule les trois images d'autocovariance , autocovariance normalisé (PDF) et CDF
+    void autocovariance(Ref<Image> im_autocov , Ref<Image> im_acf , Ref<Image> im_cdf );
 
+    // Fonction non utilisée à cause de la perte de précision
     Ref<Texture2D> calcul_ACF(Ref<Texture2D> autocov);
 
+    // Fonction non utilisée à cause de la perte de précision
     Ref<Texture2D> calcul_CDF(Ref<Texture2D> acf);
 
     Ref<ShaderMaterial> get_material();
