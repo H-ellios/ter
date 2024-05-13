@@ -16,23 +16,7 @@ void TilingAndBlending::_ready() {
     material_value = TilingAndBlending::get_material_override();
     material_value.ptr()->set_shader_parameter("ma_texture" , texture_value.ptr());
 
-    Ref<Image> im = texture_value.ptr()->get_image();
-    if (im.ptr()->is_compressed())
-    {
-        im.ptr()->decompress();
-    }
-
-    Vector2 size = texture_value.ptr()->get_size();
-
-    Ref<Image> im_autocov = Image::create(size[0],size[1],im.ptr()->has_mipmaps(),im.ptr()->get_format());
-    Ref<Image> im_acf = Image::create(size[0],size[1],im.ptr()->has_mipmaps(),im.ptr()->get_format());
-    Ref<Image> im_cdf = Image::create(size[0],size[1],im.ptr()->has_mipmaps(),im.ptr()->get_format());
-
-    TilingAndBlending::autocovariance(im_autocov , im_acf , im_cdf);
-
-    Ref<Texture2D> autocov = ImageTexture::create_from_image(im_autocov);
-    Ref<Texture2D> acf = ImageTexture::create_from_image(im_acf);
-    Ref<Texture2D> cdf = ImageTexture::create_from_image(im_cdf);
+    TilingAndBlending::autocovariance();
 
     // if (im_autocov.ptr()->is_compressed())
     // {
@@ -49,19 +33,19 @@ void TilingAndBlending::_ready() {
     //     }
     // }
     // std::cout << "cumul : " << cumul << std::endl;
-
-    //Ref<Texture2D> acf = TilingAndBlending::calcul_ACF(autocov);
-    // Ref<Texture2D> cdf = TilingAndBlending::calcul_CDF(acf);
     material_value.ptr()->set_shader_parameter("autocov",autocov.ptr());
     material_value.ptr()->set_shader_parameter("acf",acf.ptr());
-    material_value.ptr()->set_shader_parameter("cdf",cdf.ptr());
+    material_value.ptr()->set_shader_parameter("pdfx",pdfx);
+    material_value.ptr()->set_shader_parameter("pdfy",pdfy);
+    material_value.ptr()->set_shader_parameter("cdfx",cdfx);
+    material_value.ptr()->set_shader_parameter("cdfy",cdfy);
 
 }
 
 void TilingAndBlending::_process(double delta) {
 }
 
-void TilingAndBlending::autocovariance(Ref<Image> im_autocov , Ref<Image> im_acf , Ref<Image> im_cdf){
+void TilingAndBlending::autocovariance(){
 
     Ref<Image> im = texture_value.ptr()->get_image();
     if (im.ptr()->is_compressed())
@@ -69,11 +53,25 @@ void TilingAndBlending::autocovariance(Ref<Image> im_autocov , Ref<Image> im_acf
         im.ptr()->decompress();
     }
 
+    Ref<Image> im_autocov = texture_value.ptr()->get_image();
+    if (im_autocov.ptr()->is_compressed())
+    {
+        im_autocov.ptr()->decompress();
+    }
+
+    Ref<Image> im_pdf = texture_value.ptr()->get_image();
+    if (im_pdf.ptr()->is_compressed())
+    {
+        im_pdf.ptr()->decompress();
+    }
+
     Vector2 size = texture_value.ptr()->get_size();
     int height = size[0];
     int width = size[1];
 
-    Color mean;
+    nb_elem = size[0];
+
+    float mean;
 
     float div = height*width;
 
@@ -81,58 +79,45 @@ void TilingAndBlending::autocovariance(Ref<Image> im_autocov , Ref<Image> im_acf
     {
         for (int y = 0; y < size[1]; y++)
         {
-            mean += im.ptr()->get_pixel(x,y) / div;
+            mean += im.ptr()->get_pixel(x,y).get_luminance() / div;
         }
     }
-    mean.a = mean.a > 1 ? 1 : mean.a;
-    mean.r = mean.r > 1 ? 1 : mean.r;
-    mean.g = mean.g > 1 ? 1 : mean.g;
-    mean.b = mean.b > 1 ? 1 : mean.b;
+    mean = mean > 1 ? 1 : mean;
 
     //test de la couleur moyenne 
-    std::cout << "Color moyenne r : " << mean.r << std::endl;
-    std::cout << "Color moyenne g : " << mean.g << std::endl;
-    std::cout << "Color moyenne b : " << mean.b << std::endl;
+    std::cout << "Luminance moyenne  : " << mean << std::endl;
 
     // Tableau pour éviter les pertes de précision suite à set_pixel()
     Color autocovariance_pixel[height][width];
-    Color pixel;
-    Color current_pixel;
-    float luminance;
+    float pixel;
+    float current_pixel;
 
     for (int i = 0; i < height; i++) // Début de la première boucle pour faire le calcul en chaque point 
     {
         for (int j = 0; j < width; j++)
         {
-            pixel.a = 0; 
-            pixel.r = 0; 
-            pixel.g = 0;
-            pixel.b = 0;
+            pixel = 0; 
 
-            current_pixel = im.ptr()->get_pixel(i,j);
+            current_pixel = im.ptr()->get_pixel(i,j).get_luminance();
 
             for (int k = 0; k < size[0]; k++) // Début de la deuxième boucle pour la phase
             {
                 for (int l = 0; l < size[1]; l++)
                 {
                     // Calcul de l'autocovariance entre un pixel et tous les autres pixels
-                    pixel += (((current_pixel - mean) * (im.ptr()->get_pixel(k,l) - mean)) / div);
+                    pixel += (((current_pixel - mean) * (im.ptr()->get_pixel(k,l).get_luminance() - mean)) / div);
                 }
             }
-            pixel.a = 1.f;
-            pixel.r = pixel.r > 1 ? 1 : pixel.r < 0 ? 0 : pixel.r;
-            pixel.g = pixel.g > 1 ? 1 : pixel.g < 0 ? 0 : pixel.g;
-            pixel.b = pixel.b > 1 ? 1 : pixel.b < 0 ? 0 : pixel.b;
+            pixel = pixel > 1 ? 1 : pixel < 0 ? 0 : pixel;
 
             // Le pixel prend la luminance sur son premier canal 
-            luminance = (pixel.r * 0.33) + (pixel.b * 0.33) + (pixel.g * 0.33);
-            luminance = (luminance > 1) ? 1 : (luminance < 0) ? 0 : luminance;
-            std::cout << "Luminance : " << luminance << std::endl;
-            autocovariance_pixel[i][j].r = luminance;
-            autocovariance_pixel[i][j].g = 0;
-            autocovariance_pixel[i][j].b = 0;
+            std::cout << "Luminance : " << pixel << std::endl;
+            autocovariance_pixel[i][j].r = pixel;
+            autocovariance_pixel[i][j].g = 0.f;
+            autocovariance_pixel[i][j].b = 0.f;
+            autocovariance_pixel[i][j].a = 1.f;
 
-            // std::cout << "Emplacement " << i << " , " << j << " :  " << autocovariance_pixel[i][j].r << std::endl;
+            std::cout << "Emplacement " << i << " , " << j << " :  " << autocovariance_pixel[i][j].r << std::endl;
 
             // Prendre la luminance et faire la normalisation de l'ACF 
             // A partir de ça faire un deuxième sampler2D contenant la cdf pour chaque pdf 
@@ -149,56 +134,56 @@ void TilingAndBlending::autocovariance(Ref<Image> im_autocov , Ref<Image> im_acf
         }
     }
 
-    float cumul = 0.f;
+    float cumul_pdfx = 0.f;
+    float cumul_pdfy = 0.f;
     Color pixel_normalise;
-    pixel.b = 0.f;
-    pixel.g = 0.f;
-    pixel.a = 1.f;
+    pixel_normalise.r = 0.f;
+    pixel_normalise.g = 0.f;
+    pixel_normalise.b = 0.f;
+    pixel_normalise.a = 1.f;
+    pixel = 0.f;
 
     for (int i = 0; i < height; i++)
     {
+        cumul_pdfx = 0.f;
         for (int j = 0; j < width; j++) // Attention le set_pixel enlève certains pixels trop petits et cause une perte de précision
         {
             im_autocov.ptr()->set_pixel(i,j,autocovariance_pixel[i][j]);
             pixel_normalise.r = autocovariance_pixel[i][j].r / sum;
             
-            im_acf.ptr()->set_pixel(i,j,pixel_normalise);
-            // if (pixel.r > 0)
+            im_pdf.ptr()->set_pixel(i,j,pixel_normalise);
+            // if (pixel_normalise.r > 0)
             // {
-            //     std::cout << "pixel r : " << im_acf.ptr()->get_pixel(i,j).r << std::endl;
+            //     std::cout << "pixel r : " << pixel_normalise.r << std::endl;
             // }
-            cumul += pixel_normalise.r;
-            pixel_normalise.r = cumul;
-            im_cdf.ptr()->set_pixel(i,j,pixel_normalise);
+            cumul_pdfx += pixel_normalise.r;
         }
+        pdfx.append(cumul_pdfx);
     }
-    std::cout << "cumul = " << cumul << std::endl;
-    std::cout << "sum : " << sum << std::endl;
-    
 
-    
-    
+    autocov = ImageTexture::create_from_image(im_autocov);
+    acf = ImageTexture::create_from_image(im_pdf);
 
-    // Ref<Texture2D> autocov = ImageTexture::create_from_image(im_autocov);
-    
+    for (int j = 0; j < width; j++)
+    {
+        cumul_pdfy = 0.f;
+        for (int i = 0; i < height; i++)
+        {
+            cumul_pdfy += (autocovariance_pixel[i][j].r / sum);
+        }
+        pdfy.append(cumul_pdfy);
+    }
 
-    // Verification des couleurs de l'autocovariance
-    // im_autocov = autocov.ptr()->get_image();
-    // if (im_autocov.ptr()->is_compressed())
-    // {
-    //     im_autocov.ptr()->decompress();
-    // }
+    float cumul_cdfx = 0.f;
+    float cumul_cdfy = 0.f;
 
-    // for (int x = 0; x < size[0]; x++)
-    // {
-    //     for (int y = 0; y < size[1]; y++)
-    //     {
-    //         Color pixel = im_autocov.ptr()->get_pixel(x,y);
-    //         std::cout << "pixel couleur r : " << pixel.r << std::endl;
-    //     }
-    // }
-
-    // return autocov;
+    for (int i = 0; i < nb_elem; i++)
+    {
+        cumul_cdfx += (float)pdfx[i];
+        cumul_cdfy += (float)pdfy[i];
+        cdfx.append(cumul_cdfx);
+        cdfy.append(cumul_cdfy);
+    }
 }
 
 Ref<Texture2D> TilingAndBlending::calcul_ACF(Ref<Texture2D> autocov){

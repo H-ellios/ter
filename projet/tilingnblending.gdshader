@@ -2,6 +2,12 @@ shader_type spatial;
 
 uniform sampler2D ma_texture;
 uniform sampler2D autocov;
+uniform sampler2D acf;
+
+uniform float pdfx[128];
+uniform float pdfy[128];
+uniform float cdfx[128];
+uniform float cdfy[128];
 
 // Textures
 uniform sampler2D Tinput; // Gaussian input T(I)

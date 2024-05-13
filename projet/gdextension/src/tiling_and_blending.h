@@ -16,6 +16,15 @@ protected:
 	static void _bind_methods();
     Ref<ShaderMaterial> material_value;
     Ref<CompressedTexture2D> texture_value;
+    Ref<Texture2D> autocov;
+    Ref<Texture2D> acf;
+    Array pdfx;
+    Array pdfy;
+    Array cdfx;
+    Array cdfy;
+    Array cdfx_inverse;
+    Array cdfy_inverse;
+    int nb_elem;
 
 public:
 
@@ -23,7 +32,7 @@ public:
     void _process(double delta) override;
 
     // Fonction qui calcule les trois images d'autocovariance , autocovariance normalisé (PDF) et CDF
-    void autocovariance(Ref<Image> im_autocov , Ref<Image> im_acf , Ref<Image> im_cdf );
+    void autocovariance();
 
     // Fonction non utilisée à cause de la perte de précision
     Ref<Texture2D> calcul_ACF(Ref<Texture2D> autocov);
