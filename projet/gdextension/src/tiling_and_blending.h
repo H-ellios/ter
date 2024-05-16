@@ -18,12 +18,12 @@ protected:
     Ref<CompressedTexture2D> texture_value;
     Ref<Texture2D> autocov;
     Ref<Texture2D> acf;
-    Array pdfx;
-    Array pdfy;
-    Array cdfx;
-    Array cdfy;
-    Array cdfx_inverse;
-    Array cdfy_inverse;
+    PackedFloat32Array pdfx_toShader;
+    PackedFloat32Array pdfy_toShader;
+    PackedFloat32Array cdfx_toShader;
+    PackedFloat32Array cdfy_toShader;
+    PackedFloat32Array cdfx_inverse_toShader;
+    PackedFloat32Array cdfy_inverse_toShader;
     int nb_elem;
 
 public:

@@ -35,10 +35,13 @@ void TilingAndBlending::_ready() {
     // std::cout << "cumul : " << cumul << std::endl;
     material_value.ptr()->set_shader_parameter("autocov",autocov.ptr());
     material_value.ptr()->set_shader_parameter("acf",acf.ptr());
-    material_value.ptr()->set_shader_parameter("pdfx",pdfx);
-    material_value.ptr()->set_shader_parameter("pdfy",pdfy);
-    material_value.ptr()->set_shader_parameter("cdfx",cdfx);
-    material_value.ptr()->set_shader_parameter("cdfy",cdfy);
+    material_value.ptr()->set_shader_parameter("pdfx",pdfx_toShader);
+    material_value.ptr()->set_shader_parameter("pdfy",pdfy_toShader);
+    material_value.ptr()->set_shader_parameter("cdfx",cdfx_toShader);
+    material_value.ptr()->set_shader_parameter("cdfy",cdfy_toShader);
+    material_value.ptr()->set_shader_parameter("cdfx_inverse",cdfx_inverse_toShader);
+    material_value.ptr()->set_shader_parameter("cdfy_inverse",cdfy_inverse_toShader);
+    material_value.ptr()->set_shader_parameter("nb_elem" , nb_elem);
 
 }
 
@@ -143,6 +146,14 @@ void TilingAndBlending::autocovariance(){
     pixel_normalise.a = 1.f;
     pixel = 0.f;
 
+    float pdfx[nb_elem];
+    float pdfy[nb_elem];
+    float cdfx[nb_elem];
+    float cdfy[nb_elem];
+    float cdfx_inverse[nb_elem];
+    float cdfy_inverse[nb_elem];
+    
+
     for (int i = 0; i < height; i++)
     {
         cumul_pdfx = 0.f;
@@ -158,7 +169,8 @@ void TilingAndBlending::autocovariance(){
             // }
             cumul_pdfx += pixel_normalise.r;
         }
-        pdfx.append(cumul_pdfx);
+        pdfx[i] = cumul_pdfx;
+        pdfx_toShader.append(pdfx[i]);
     }
 
     autocov = ImageTexture::create_from_image(im_autocov);
@@ -171,7 +183,9 @@ void TilingAndBlending::autocovariance(){
         {
             cumul_pdfy += (autocovariance_pixel[i][j].r / sum);
         }
-        pdfy.append(cumul_pdfy);
+        pdfy[j] = cumul_pdfy;
+        pdfy_toShader.append(pdfy[j]);
+        std::cout << "Cumul PDF x i = " << j << " cumul = " << cumul_pdfy << std::endl; 
     }
 
     float cumul_cdfx = 0.f;
@@ -181,10 +195,51 @@ void TilingAndBlending::autocovariance(){
     {
         cumul_cdfx += (float)pdfx[i];
         cumul_cdfy += (float)pdfy[i];
-        cdfx.append(cumul_cdfx);
-        cdfy.append(cumul_cdfy);
+        cdfx[i] = cumul_cdfx;
+        cdfy[i] = cumul_cdfy;
+        cdfx_toShader.append(cdfx[i]);
+        cdfy_toShader.append(cdfy[i]);
+        cdfx_inverse[i] = 0;
+        cdfy_inverse[i] = 0;
     }
+
+    float x_flot = 0;
+    float y_flot = 0;
+
+    for(int i = 0; i < nb_elem ; i++){
+        for (int j = 0; j < nb_elem; j++)
+        {
+            x_flot = (float)i/127.f;
+            y_flot = (float)j/127.f;
+            if (cdfx[i] > y_flot)
+            {
+                if (cdfx_inverse[j] == 0)
+                {
+                    cdfx_inverse[j] = x_flot;
+                }
+            }
+            if(cdfy[i] > y_flot)
+            {
+                if (cdfy_inverse[j] == 0)
+                {
+                    cdfy_inverse[j] = x_flot;
+                }
+            }
+        }
+    }
+
+    for (int i = 0; i < nb_elem; i++)
+    {
+        cdfx_inverse_toShader.append(cdfx_inverse[i]);
+        cdfy_inverse_toShader.append(cdfy_inverse[i]);
+        std::cout << "Cdfy Inverse de : " << i << " égal : " << cdfy_inverse[i] << std::endl;
+    }
+
+    std::cout << "Somme : " << sum << std::endl;
+    
 }
+
+// Fonctions abandonnée à cause de la perte de donnée lors du set_pixel
 
 Ref<Texture2D> TilingAndBlending::calcul_ACF(Ref<Texture2D> autocov){
     Ref<Image> im_autocov = autocov.ptr()->get_image();
