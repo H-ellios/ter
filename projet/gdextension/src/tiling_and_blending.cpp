@@ -12,7 +12,7 @@ void TilingAndBlending::_bind_methods() {
 
 void TilingAndBlending::_ready() {
     ResourceLoader loader;
-    texture_value = loader.load("res://textures/Bricks/Brick 6 - 128x128.png");
+    texture_value = loader.load("res://textures/Bricks/brick_128.png");
     material_value = TilingAndBlending::get_material_override();
     material_value.ptr()->set_shader_parameter("ma_texture" , texture_value.ptr());
 
@@ -78,14 +78,14 @@ void TilingAndBlending::autocovariance(){
 
     float div = height*width;
 
-    for (int x = 0; x < size[0]; x++)
+    for (int x = 0; x < height; x++)
     {
-        for (int y = 0; y < size[1]; y++)
+        for (int y = 0; y < width; y++)
         {
             mean += im.ptr()->get_pixel(x,y).get_luminance() / div;
         }
     }
-    mean = mean > 1 ? 1 : mean;
+    //mean = mean > 1 ? 1 : mean;
 
     //test de la couleur moyenne 
     std::cout << "Luminance moyenne  : " << mean << std::endl;
@@ -95,32 +95,33 @@ void TilingAndBlending::autocovariance(){
     float pixel;
     float current_pixel;
 
-    for (int i = 0; i < height; i++) // Début de la première boucle pour faire le calcul en chaque point 
+    for (int k = 0; k < height; k++) // Début de la première boucle pour faire le calcul en chaque point 
     {
-        for (int j = 0; j < width; j++)
+        for (int l = 0; l < width; l++)
         {
             pixel = 0; 
 
-            current_pixel = im.ptr()->get_pixel(i,j).get_luminance();
-
-            for (int k = 0; k < size[0]; k++) // Début de la deuxième boucle pour la phase
+            for (int i = 0; i < height;i++) // Début de la deuxième boucle pour la phase
             {
-                for (int l = 0; l < size[1]; l++)
+                for (int j = 0; j < width; j++)
                 {
+
+                    current_pixel = im.ptr()->get_pixel(i,j).get_luminance();
                     // Calcul de l'autocovariance entre un pixel et tous les autres pixels
-                    pixel += (((current_pixel - mean) * (im.ptr()->get_pixel(k,l).get_luminance() - mean)) / div);
+                    // Inversion de x et y ? 
+                    pixel += (((current_pixel - mean) * (im.ptr()->get_pixel((i+k) % height,(j+l) % width).get_luminance() - mean)) / div);
                 }
             }
-            pixel = pixel > 1 ? 1 : pixel < 0 ? 0 : pixel;
+            pixel = pixel < 0 ? 0 : pixel;
 
             // Le pixel prend la luminance sur son premier canal 
-            std::cout << "Luminance : " << pixel << std::endl;
-            autocovariance_pixel[i][j].r = pixel;
-            autocovariance_pixel[i][j].g = 0.f;
-            autocovariance_pixel[i][j].b = 0.f;
-            autocovariance_pixel[i][j].a = 1.f;
+            //std::cout << "Luminance : " << pixel << std::endl;
+            autocovariance_pixel[k][l].r = pixel;
+            autocovariance_pixel[k][l].g = 0.f;
+            autocovariance_pixel[k][l].b = 0.f;
+            autocovariance_pixel[k][l].a = 1.f;
 
-            std::cout << "Emplacement " << i << " , " << j << " :  " << autocovariance_pixel[i][j].r << std::endl;
+            //std::cout << "Emplacement " << k << " , " << l << " :  " << autocovariance_pixel[k][l].r << std::endl;
 
             // Prendre la luminance et faire la normalisation de l'ACF 
             // A partir de ça faire un deuxième sampler2D contenant la cdf pour chaque pdf 
@@ -159,10 +160,10 @@ void TilingAndBlending::autocovariance(){
         cumul_pdfx = 0.f;
         for (int j = 0; j < width; j++) // Attention le set_pixel enlève certains pixels trop petits et cause une perte de précision
         {
-            im_autocov.ptr()->set_pixel(i,j,autocovariance_pixel[i][j]);
+            im_autocov.ptr()->set_pixel(i,j,autocovariance_pixel[i][j] * 1000);
             pixel_normalise.r = autocovariance_pixel[i][j].r / sum;
             
-            im_pdf.ptr()->set_pixel(i,j,pixel_normalise);
+            im_pdf.ptr()->set_pixel(i,j,pixel_normalise * 1000);
             // if (pixel_normalise.r > 0)
             // {
             //     std::cout << "pixel r : " << pixel_normalise.r << std::endl;
